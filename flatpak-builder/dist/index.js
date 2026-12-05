@@ -237,6 +237,10 @@ const build = async (manifest, manifestPath, cacheHitKey, config) => {
 
   core.info('Building the flatpak...')
   const subject = `Built from ${process.env.GITHUB_SHA || 'unknown'}`
+  // flatpak-builder defaults to the modification time of the manifest it builds,
+  // which is the copy written by this action, so use the original manifest's
+  const { mtime } = await fs.stat(config.manifestPath)
+  const sourceDateEpoch = Math.floor(mtime.getTime() / 1000)
 
   const args = [
     `--repo=${config.localRepoDir}`,
@@ -245,7 +249,8 @@ const build = async (manifest, manifestPath, cacheHitKey, config) => {
     `--subject=${subject}`,
     '--force-clean',
     `--default-branch=${branch}`,
-    `--arch=${config.arch}`
+    `--arch=${config.arch}`,
+    `--override-source-date-epoch=${sourceDateEpoch}`
   ]
   if (config.keepBuildDirs) {
     args.push('--keep-build-dirs')
